@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-from . import adsense, ledger, links
+from . import adsense, ledger, links, orphans
 
 DEFAULT_LEDGER = os.environ.get("SITE_REVENUE_LEDGER", "experiment_ledger.jsonl")
 
@@ -35,6 +35,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--limit", type=int, default=100)
     p.add_argument("--json-out")
 
+    p = sub.add_parser("orphans", help="plan (and optionally apply) internal links to orphan pages")
+    p.add_argument("target", help="sitemap URL or local HTML directory")
+    p.add_argument("--limit", type=int, default=5000)
+    p.add_argument("--per-orphan", type=int, default=2)
+    p.add_argument("--apply", action="store_true", help="local dirs only: insert related-links nav")
+    p.add_argument("--json-out")
+
     p = sub.add_parser("ledger", help="experiment ledger")
     ls = p.add_subparsers(dest="lcmd", required=True)
     a = ls.add_parser("add")
@@ -56,6 +63,34 @@ def main(argv: list[str] | None = None) -> int:
             res = links.audit_sitemap(args.target, args.limit)
         else:
             res = links.audit_dir(args.target)
+        _dump(res, args.json_out)
+        return 0
+
+    if args.cmd == "orphans":
+        if args.target.startswith(("http://", "https://")):
+            sm = links.sitemap_urls(args.target) or links.sitemap_urls(
+                args.target.rsplit("/", 1)[0] + "/sitemap-index.xml")
+            from concurrent.futures import ThreadPoolExecutor
+            urls = sm[: args.limit]
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                pages = dict(ex.map(lambda u: (links._norm(u), links._fetch(u)), urls))
+            res = orphans.plan(pages, base=args.target)
+            res["applied"] = False
+        else:
+            from pathlib import Path as _P
+            root = _P(args.target)
+            pages: dict[str, str] = {}
+            for f in root.rglob("*.html"):
+                rel = "/" + f.relative_to(root).as_posix()
+                if rel.endswith("/index.html"):
+                    rel = rel[: -len("index.html")].rstrip("/") or "/"
+                pages[f"http://local{rel}"] = f.read_text(encoding="utf-8", errors="ignore")
+            res = orphans.plan(pages, base="http://local", per_orphan=args.per_orphan)
+            if args.apply:
+                res["apply_result"] = orphans.apply_to_dir(root, res)
+                res["applied"] = True
+            else:
+                res["applied"] = False
         _dump(res, args.json_out)
         return 0
 

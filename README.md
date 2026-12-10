@@ -44,6 +44,18 @@ site-revenue-tools ledger add --kind title --name B --metric ctr --value 0.021
 site-revenue-tools ledger summary   # バリアント別 平均/勝敗
 ```
 
+### 4. Orphan linker (`orphans`)
+孤立ページ（入リンク0件）へ、どこからリンクを張ればよいかを提案します。同じセクションの兄弟ページを優先し、残りは入リンクの強いページから選びます（1ページへの挿入は上限あり）。
+
+```bash
+# 提案だけ（サイトマップ対象）
+site-revenue-tools orphans https://example.com/sitemap.xml --json-out plan.json
+# ローカルHTMLなら適用も可能（</body> 直前に「関連ページ」navを冪等に挿入）
+site-revenue-tools orphans ./dist --apply
+```
+
+再実行しても同じリンクは重複しません。適用はローカルディレクトリのみ、リモートサイトは提案のみです。
+
 ## Install
 
 ```bash

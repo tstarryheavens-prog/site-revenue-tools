@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "site-revenue-tools"
-version = "0.1.0"
+version = "0.2.0"
 description = "OSS tools to lift site revenue: AdSense checks, internal-link audit, experiment ledger. Stdlib only."
 readme = "README.md"
 license = { text = "MIT" }

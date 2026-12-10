@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from site_revenue_tools import adsense, ledger, links
+from site_revenue_tools import adsense, ledger, links, orphans
 
 GOOD_ADS = "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n"
 
@@ -55,6 +55,45 @@ class TestLedger(unittest.TestCase):
             self.assertEqual(rows[0]["name"], "A")
             self.assertEqual(rows[0]["n"], 2)
             self.assertAlmostEqual(rows[0]["mean"], 0.04)
+
+
+class TestOrphans(unittest.TestCase):
+    def _site(self, d: Path):
+        (d / "index.html").write_text(
+            '<html><head><title>Home</title></head><body><a href="a.html">A</a></body></html>')
+        (d / "a.html").write_text(
+            '<html><head><title>Page A</title></head><body><a href="index.html">home</a></body></html>')
+        (d / "orphan.html").write_text(
+            '<html><head><title>Lonely Orphan</title></head><body>no inbound</body></html>')
+        (d / "sub").mkdir()
+        (d / "sub" / "deep.html").write_text(
+            '<html><head><title>Deep Page</title></head><body><a href="../index.html">home</a></body></html>')
+
+    def test_plan_and_apply_idempotent(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            self._site(d)
+            pages = {}
+            for f in d.rglob("*.html"):
+                rel = "/" + f.relative_to(d).as_posix()
+                if rel.endswith("/index.html"):
+                    rel = rel[: -len("index.html")].rstrip("/") or "/"
+                pages[f"http://local{rel}"] = f.read_text()
+            res = orphans.plan(pages, base="http://local")
+            orphans_found = [p["orphan"] for p in res["proposals"]]
+            self.assertIn("http://local/orphan.html", orphans_found)
+            prop = [p for p in res["proposals"] if p["orphan"].endswith("orphan.html")][0]
+            self.assertEqual(prop["title"], "Lonely Orphan")
+            self.assertTrue(prop["insert_into"])
+
+            out1 = orphans.apply_to_dir(d, res)
+            self.assertGreaterEqual(out1["insertions"], 1)
+            joined = (d / "index.html").read_text() + (d / "a.html").read_text()
+            self.assertIn("srt-related", joined)
+            self.assertIn("orphan.html", joined)
+
+            out2 = orphans.apply_to_dir(d, res)  # idempotent
+            self.assertEqual(out2["insertions"], 0)
 
 
 if __name__ == "__main__":
