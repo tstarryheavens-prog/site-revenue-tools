@@ -67,6 +67,8 @@ def _canon(url: str) -> str:
 
 def audit(pages: dict[str, str], base: str = "") -> dict:
     """pages: url -> html. Returns graph summary + proposals."""
+    pages = {u: h for u, h in pages.items()
+             if not urlparse(u).path.lower().endswith(ASSET_EXT)}  # assets/xml are not pages
     # canonical page keys (merge /x, /x/, /x/index.html, /x.html spellings)
     canon_of: dict[str, str] = {}
     for u in pages:

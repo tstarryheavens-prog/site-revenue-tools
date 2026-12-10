@@ -42,6 +42,18 @@ class TestLinks(unittest.TestCase):
         r = links.audit(pages, base="http://ex.com")
         self.assertEqual(r["orphans"], [])
         self.assertEqual(r["broken_targets_top"], [])
+        self.assertEqual(r["pages"], 2)  # asset/xml entries excluded
+
+    def test_asset_pages_excluded(self):
+        pages = {
+            "http://ex.com/": '<a href="/a">a</a>',
+            "http://ex.com/a": '<a href="/">home</a>',
+            "http://ex.com/sitemap-0.xml": "<xml/>",
+            "http://ex.com/_internal_admin_assets": "admin",
+        }
+        r = links.audit(pages, base="http://ex.com")
+        self.assertEqual(r["pages"], 3)  # _internal_admin_assets has no extension: still a page key
+        self.assertIn("http://ex.com/_internal_admin_assets", r["orphans"])
 
 
 class TestLedger(unittest.TestCase):
