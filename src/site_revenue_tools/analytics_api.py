@@ -82,7 +82,7 @@ def run_user_auth(client_secrets_path: str, token_out: str, scopes=None) -> str:
             "google-auth-oauthlib not installed. Install the analytics extra: "
             "pip install 'site-revenue-tools[analytics]'"
         ) from e
-    scopes = scopes or [GA4_SCOPE, GSC_SCOPE]
+    scopes = scopes or ["https://www.googleapis.com/auth/analytics", GSC_SCOPE]
     flow = InstalledAppFlow.from_client_secrets_file(client_secrets_path, scopes)
     creds = flow.run_local_server(port=0, open_browser=True)
     with open(token_out, "w", encoding="utf-8") as f:
