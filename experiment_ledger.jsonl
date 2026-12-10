@@ -6,3 +6,4 @@
 {"ts": "2026-12-10T05:42:18+00:00", "kind": "link-audit", "name": "https://ai-living-lab.pages.dev", "metric": "orphans", "value": 0.0, "note": "template auto-linking deployed (orphan_links.json nav); was 56"}
 {"ts": "2026-12-10T05:42:18+00:00", "kind": "link-audit", "name": "https://eosinophilicgastroenteritis-ege.pages.dev", "metric": "orphans", "value": 0.0, "note": "footer lab links deployed; was 8 real pages (admin/xml artifacts excluded)"}
 {"ts": "2026-12-10T05:44:08+00:00", "kind": "link-audit", "name": "https://ikomainagoyaaichihighschool.pages.dev", "metric": "orphans", "value": 0.0, "note": "orphans --apply: 190 links into 39 files, deployed; was 95"}
+{"ts": "2026-12-10T05:51:34+00:00", "kind": "link-audit", "name": "https://ikomainagoyaaichihighschool.pages.dev", "metric": "orphans", "value": 0.0, "note": "permanent: generate_school_pages.js hook + scripts/apply_orphan_links.py; regeneration test passed"}
