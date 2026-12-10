@@ -12,7 +12,7 @@ requires-python = ">=3.10"
 authors = [{ name = "site-revenue-tools contributors" }]
 
 [project.optional-dependencies]
-analytics = ["google-auth>=2.0", "requests>=2.31"]
+analytics = ["google-auth>=2.0", "google-auth-oauthlib>=1.0", "requests>=2.31"]
 
 [project.scripts]
 site-revenue-tools = "site_revenue_tools.cli:main"

@@ -159,6 +159,13 @@ class TestAnalyticsApi(unittest.TestCase):
             analytics_api.fetch_ga4("sa.json", "G-ABC123", "2026-11-01", "2026-11-28",
                                      session=_FakeSession({}))
 
+    def test_cred_kind(self):
+        self.assertEqual(analytics_api._cred_kind(
+            {"client_email": "a@x", "private_key": "k"}), "service_account")
+        self.assertEqual(analytics_api._cred_kind(
+            {"client_id": "x", "refresh_token": "r"}), "authorized_user")
+        self.assertEqual(analytics_api._cred_kind({"foo": 1}), "unknown")
+
     def test_date_range(self):
         from datetime import date
         self.assertEqual(analytics_api.date_range(7, today=date(2026, 11, 28)),

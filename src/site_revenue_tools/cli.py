@@ -42,6 +42,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--apply", action="store_true", help="local dirs only: insert related-links nav")
     p.add_argument("--json-out")
 
+    p = sub.add_parser("auth-user", help="user OAuth consent (fallback when SA cannot be added)")
+    p.add_argument("--client-secrets", required=True, help="OAuth client JSON (desktop app)")
+    p.add_argument("--token-out", required=True, help="where to save the authorized-user token")
+
     p = sub.add_parser("fetch-gsc", help="Search Console performance rows (service account)")
     p.add_argument("--credentials", required=True, help="service account JSON key path")
     p.add_argument("--site", required=True, help="GSC property, e.g. https://example.pages.dev/")
@@ -107,6 +111,11 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 res["applied"] = False
         _dump(res, args.json_out)
+        return 0
+
+    if args.cmd == "auth-user":
+        out = analytics_api.run_user_auth(args.client_secrets, args.token_out)
+        print(f"token saved: {out}")
         return 0
 
     if args.cmd == "fetch-gsc":
