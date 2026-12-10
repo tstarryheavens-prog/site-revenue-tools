@@ -36,7 +36,7 @@ class TestLinks(unittest.TestCase):
 
     def test_index_html_alias(self):
         pages = {
-            "http://ex.com/index.html": '<a href="/a.html">a</a>',
+            "http://ex.com/index.html": '<a href="/a.html">a</a><script>const s=`<a href="${x}">y</a>`</script>',
             "http://ex.com/a.html": '<a href="/">home</a>',
         }
         r = links.audit(pages, base="http://ex.com")

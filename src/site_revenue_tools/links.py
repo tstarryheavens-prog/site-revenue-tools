@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 HREF = re.compile(r"""href\s*=\s*["']([^"'#]+)[\"']""", re.I)
+SCRIPT = re.compile(r"<script\b[^>]*>.*?</script>", re.I | re.S)
 UA = {"User-Agent": "site-revenue-tools/0.1 (+link-audit)"}
 
 
@@ -76,8 +77,9 @@ def audit(pages: dict[str, str], base: str = "") -> dict:
     inbound: Counter = Counter()
     broken: Counter = Counter()
     for src, html in pages.items():
-        for href in HREF.findall(html or ""):
-            if href.startswith(("mailto:", "tel:", "javascript:", "data:")):
+        html = SCRIPT.sub("", html or "")  # JS template literals are not links
+        for href in HREF.findall(html):
+            if href.startswith(("mailto:", "tel:", "javascript:", "data:")) or "${" in href:
                 continue
             dst_raw = urljoin(src, href)
             if urlparse(dst_raw).path.lower().endswith(ASSET_EXT):
@@ -97,6 +99,7 @@ def audit(pages: dict[str, str], base: str = "") -> dict:
         "inbound_total": sum(inbound.values()),
         "orphans": orphans,
         "broken_targets_top": broken.most_common(20),
+        "broken_targets_all": [[u, c] for u, c in broken.most_common()],
         "weak_pages": sorted(keys, key=lambda k: inbound[k])[:20],
         "inbound": {k: inbound[k] for k in sorted(keys)},
     }
