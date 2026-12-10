@@ -4,12 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "site-revenue-tools"
-version = "0.2.0"
-description = "OSS tools to lift site revenue: AdSense checks, internal-link audit, experiment ledger. Stdlib only."
+version = "0.3.0"
+description = "OSS tools to lift site revenue: AdSense checks, internal-link audit, experiment ledger, GA4/Search Console fetch."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "site-revenue-tools contributors" }]
+
+[project.optional-dependencies]
+analytics = ["google-auth>=2.0", "requests>=2.31"]
 
 [project.scripts]
 site-revenue-tools = "site_revenue_tools.cli:main"

@@ -56,6 +56,28 @@ site-revenue-tools orphans ./dist --apply
 
 再実行しても同じリンクは重複しません。適用はローカルディレクトリのみ、リモートサイトは提案のみです。
 
+## GA4 / Search Console fetch (optional)
+
+```bash
+pip install '.[analytics]'   # google-auth + requests
+
+site-revenue-tools fetch-gsc --credentials sa.json \
+  --site https://example.com/ --days 28 --json-out reports/gsc.json
+
+site-revenue-tools fetch-ga4 --credentials sa.json \
+  --property 123456789 --days 28 --json-out reports/ga4.json
+```
+
+One-time setup (per Google account):
+
+1. Google Cloud: create/select a project, enable **Google Analytics Data API**
+   and **Search Console API**, create a service account, download its JSON key.
+2. Search Console: add the service-account email to each property
+   (Settings → Users and permissions → Full user).
+3. GA4: add the service-account email to each property
+   (Admin → Property access management → Viewer). The numeric property ID is
+   under Admin → Property settings (not the `G-...` measurement ID).
+
 ## Install
 
 ```bash

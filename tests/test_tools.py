@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from site_revenue_tools import adsense, ledger, links, orphans
+from site_revenue_tools import adsense, analytics_api, ledger, links, orphans
 
 GOOD_ADS = "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n"
 
@@ -106,6 +106,63 @@ class TestOrphans(unittest.TestCase):
 
             out2 = orphans.apply_to_dir(d, res)  # idempotent
             self.assertEqual(out2["insertions"], 0)
+
+
+class _FakeResp:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self._payload
+
+
+class _FakeSession:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls = []
+
+    def post(self, url, json=None, timeout=None):
+        self.calls.append((url, json))
+        return _FakeResp(self.payload)
+
+
+class TestAnalyticsApi(unittest.TestCase):
+    def test_gsc_request_and_rows(self):
+        sess = _FakeSession({"rows": [{"keys": ["いちご", "https://ex.com/a"],
+                                        "clicks": 3, "impressions": 40}]})
+        r = analytics_api.fetch_search_console(
+            "sa.json", "https://ex.com/", "2026-11-01", "2026-11-28", session=sess)
+        url, body = sess.calls[0]
+        self.assertIn("searchconsole.googleapis.com", url)
+        self.assertIn("ex.com%2F", url)
+        self.assertEqual(body["dimensions"], ["query", "page"])
+        self.assertEqual(body["startDate"], "2026-11-01")
+        self.assertEqual(r["rows"][0]["clicks"], 3)
+
+    def test_ga4_rows_parsed(self):
+        sess = _FakeSession({
+            "dimensionHeaders": [{"name": "pagePath"}],
+            "metricHeaders": [{"name": "screenPageViews"}, {"name": "sessions"}],
+            "rows": [{"dimensionValues": [{"value": "/"}],
+                      "metricValues": [{"value": "10"}, {"value": "7"}]}],
+        })
+        r = analytics_api.fetch_ga4("sa.json", "123456789", "2026-11-01", "2026-11-28",
+                                     session=sess)
+        self.assertEqual(r["rows"], [{"pagePath": "/", "screenPageViews": 10, "sessions": 7}])
+        self.assertIn("properties/123456789:runReport", sess.calls[0][0])
+
+    def test_ga4_rejects_measurement_id(self):
+        with self.assertRaises(ValueError):
+            analytics_api.fetch_ga4("sa.json", "G-ABC123", "2026-11-01", "2026-11-28",
+                                     session=_FakeSession({}))
+
+    def test_date_range(self):
+        from datetime import date
+        self.assertEqual(analytics_api.date_range(7, today=date(2026, 11, 28)),
+                         ("2026-11-22", "2026-11-28"))
 
 
 if __name__ == "__main__":

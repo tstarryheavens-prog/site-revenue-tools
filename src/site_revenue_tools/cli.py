@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-from . import adsense, ledger, links, orphans
+from . import adsense, analytics_api, ledger, links, orphans
 
 DEFAULT_LEDGER = os.environ.get("SITE_REVENUE_LEDGER", "experiment_ledger.jsonl")
 
@@ -40,6 +40,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--limit", type=int, default=5000)
     p.add_argument("--per-orphan", type=int, default=2)
     p.add_argument("--apply", action="store_true", help="local dirs only: insert related-links nav")
+    p.add_argument("--json-out")
+
+    p = sub.add_parser("fetch-gsc", help="Search Console performance rows (service account)")
+    p.add_argument("--credentials", required=True, help="service account JSON key path")
+    p.add_argument("--site", required=True, help="GSC property, e.g. https://example.pages.dev/")
+    p.add_argument("--days", type=int, default=28)
+    p.add_argument("--dimensions", default="query,page")
+    p.add_argument("--json-out")
+
+    p = sub.add_parser("fetch-ga4", help="GA4 Data API report rows (service account)")
+    p.add_argument("--credentials", required=True, help="service account JSON key path")
+    p.add_argument("--property", required=True, help="numeric GA4 property ID (not G-...)")
+    p.add_argument("--days", type=int, default=28)
+    p.add_argument("--dimensions", default="pagePath")
+    p.add_argument("--metrics", default="screenPageViews,sessions")
     p.add_argument("--json-out")
 
     p = sub.add_parser("ledger", help="experiment ledger")
@@ -91,6 +106,25 @@ def main(argv: list[str] | None = None) -> int:
                 res["applied"] = True
             else:
                 res["applied"] = False
+        _dump(res, args.json_out)
+        return 0
+
+    if args.cmd == "fetch-gsc":
+        start, end = analytics_api.date_range(args.days)
+        res = analytics_api.fetch_search_console(
+            args.credentials, args.site, start, end,
+            dimensions=tuple(d.strip() for d in args.dimensions.split(",") if d.strip()),
+        )
+        _dump(res, args.json_out)
+        return 0
+
+    if args.cmd == "fetch-ga4":
+        start, end = analytics_api.date_range(args.days)
+        res = analytics_api.fetch_ga4(
+            args.credentials, args.property, start, end,
+            dimensions=tuple(d.strip() for d in args.dimensions.split(",") if d.strip()),
+            metrics=tuple(m.strip() for m in args.metrics.split(",") if m.strip()),
+        )
         _dump(res, args.json_out)
         return 0
 
