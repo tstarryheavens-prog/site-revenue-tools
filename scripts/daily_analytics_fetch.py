@@ -52,10 +52,14 @@ def fetch_site(entry: dict, credentials: str, start: str, end: str) -> dict:
     pid = entry.get("ga4PropertyId")
     if pid:
         try:
+            from urllib.parse import urlparse
+            host = urlparse(entry["gscSite"]).hostname or ""
             ga = A.fetch_ga4(credentials, str(pid), start, end,
-                             dimensions=("pagePath",),
+                             dimensions=("hostName", "pagePath"),
                              metrics=("screenPageViews", "sessions"))
-            rows = ga["rows"]
+            # One GA4 property may host several sites as data streams:
+            # split by hostName so each site gets only its own numbers.
+            rows = [r for r in ga["rows"] if r.get("hostName", "") == host] if host else ga["rows"]
             result["ga4"] = {
                 "propertyId": str(pid),
                 "screenPageViews": sum(r.get("screenPageViews", 0) for r in rows),
